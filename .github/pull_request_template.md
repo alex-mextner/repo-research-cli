@@ -1,35 +1,27 @@
-Task: <!-- canonical task URL returned by task-cli; use Parent task: or Related task: when appropriate -->
+Task: <!-- canonical issue URL returned by task-cli -->
 
-<!--
-  This template pairs with the "PR Checklist" gate (ci/pr-checklist/). Unchecked `- [ ]`
-  boxes in the "Acceptance criteria" section BLOCK the merge until ticked. Copy this file
-  to .github/pull_request_template.md and adapt the sections to your project.
-  When .rig/pull-request-policy.json is enrolled, create the PR through
-  python3 <agent-tools>/ci/ship/pr_metadata.py create -C <repo> --task <canonical-URL>
-  --head <pushed-branch> --base <target-branch> --title <summary> --body-file <this-file>.
-  <agent-tools> is the catalog selected by rig's agent_tools_source; see its
-  ci/ship/pr-metadata.md. The command applies the template and verifies provider readback.
--->
+## Motivation and changes
 
-## Motivation / what & why
+<!-- Explain the concrete problem, what this changes, and the resulting behavior. -->
 
-<!-- What this changes and why it's worth doing. If user-facing, state the user value;
-     if infrastructural (docs / CI / refactor), say so. -->
+## Acceptance evidence
 
-## Acceptance criteria
+<!-- Link each criterion in the canonical issue to an actual test, execution receipt,
+     source review, or visual proof. For the maintainer workflow, record these with
+     task-cli and merge through gh ship --task <issue>. PR-body checkboxes alone do
+     not establish acceptance and are not enforced by a GitHub checklist job. -->
 
-<!-- Explicit acceptance criteria as a task-list. Every box must be [x] before merge —
-     an unchecked `- [ ]` fails the "PR Checklist" gate. -->
+## Validation
 
-- [ ]
-- [ ]
+<!-- List the checks actually run and their outcomes. Name any incomplete check
+     or limitation explicitly. -->
 
-## Screenshots / proof (before -> after)
+## Visual proof
 
-<!-- For any user-visible change, attach before/after images — the visible difference IS
-     the proof. If a before/after is N/A (docs / CI / pure backend), write "N/A" and, if
-     useful, attach a diagram instead. See ci/screenshots/ for an automated image gate. -->
+<!-- Attach before/after images for visible UI changes. For a CLI or documentation
+     change, state that visual proof is not applicable and link relevant execution
+     output instead. -->
 
 ## Notes for reviewers
 
-<!-- Optional: anything a reviewer should know — risky areas, follow-ups, out-of-scope. -->
+<!-- Mention material risks, follow-up issues, and scope limits when relevant. -->

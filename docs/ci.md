@@ -14,13 +14,32 @@ copy on subsequent changes. The ordinary event is explicitly named
 `dependency-review (preview)`; the trusted event retains `dependency-review`.
 Both have read-only contents permission and no checkout.
 
-CodeQL includes Python as well as workflows and the small JavaScript gate helper.
-The leftover-marker parser preserves filenames with spaces and Unicode and keeps
-file headers separate from source hunks. These three workflows are project-owned
-entries in `ci.known` in `rig.yaml`. Their catalog `enabled: false` entries stop
-template regeneration; the actual active workflows and their checks remain in place.
-The other standard Rig gates continue to be managed normally.
+CodeQL scans Python and workflow sources; its JavaScript matrix leg skips analysis
+when the repository has no JavaScript source. The leftover-marker parser preserves
+filenames with spaces and Unicode and keeps file headers separate from source
+hunks. These three workflows are project-owned entries in `ci.known` in
+`rig.yaml`. Their catalog `enabled: false` entries stop template regeneration;
+the workflow files remain active. `leftover-grep` and the trusted dependency job
+use the base branch and cannot run on the pull request that first adds them.
+They are not claimed as completed checks for that initial pull request.
 
-No review, secret-scan, conversation-resolution, acceptance, or CI requirement was
-waived to publish this project. Changes from native review are recorded in the
-pull request and focused regression checks.
+## Publication policy
+
+The maintainer retired the generated `PR Checklist` and `review-threads` GitHub
+status requirements, workflow files, and unused helper scripts. They are disabled
+in `rig.yaml` and are not members of `ci.known`. The ruleset is reconciled with
+`rig apply commit --only github,ci` before merging. The observed initial ruleset
+readback retained pull-request conversation resolution, force-push protection,
+and branch deletion protection, and listed neither retired status context.
+
+Acceptance evidence and automated review quorum are checked by the maintainer's
+installed `gh ship --task <issue>` workflow. Those local gates are not enforced
+by GitHub's web merge button. Pull-request-body checkboxes are guidance; no
+server-side checklist job enforces them. The actual build, type, lint, dependency,
+secret-scan and CodeQL workflows remain in place, and `gh ship` checks registered
+CI results before an ordinary merge. No admin bootstrap or CI-skip approval is
+needed after the scoped policy reconciliation.
+
+Changes from native review are recorded in the pull request. This document does
+not claim the retired checks passed, nor that every active workflow ran on the
+initial pull request.

@@ -57,11 +57,12 @@ ci:
     leftover-grep:
       enabled: false
       tier: block
+    # Retired status workflows and helpers; keep out of ci.known.
     review-threads:
-      enabled: true
+      enabled: false
       tier: block
     pr-checklist:
-      enabled: true
+      enabled: false
       tier: block
     ship:
       enabled: true

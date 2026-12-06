@@ -1,0 +1,33 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "repo-research-cli"
+version = "0.1.0"
+description = "Find small public GitHub projects and inspect source evidence without running their code."
+readme = "README.md"
+requires-python = ">=3.11"
+license = { text = "MIT" }
+authors = [{ name = "Alex Mextner" }]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["ruff>=0.8", "mypy>=1.13", "setuptools>=68", "wheel>=0.44"]
+
+[project.scripts]
+repo-research = "repo_research.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "UP", "B", "DTZ"]

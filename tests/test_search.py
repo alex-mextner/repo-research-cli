@@ -159,6 +159,16 @@ class SearchTests(unittest.TestCase):
                     client.get("/repos/a/c")
             self.assertNotIn("private-test-token", next(Path(directory).glob("*.json")).read_text())
 
+    def test_cache_write_failure_retains_the_fetched_data(self):
+        with tempfile.TemporaryDirectory() as directory:
+            client = GitHubClient(transport="http", cache_dir=Path(directory), max_requests=1)
+            with (
+                patch.object(client, "_get_http", return_value={"id": 1}),
+                patch("repo_research.github.write_json", side_effect=PermissionError("read-only")),
+            ):
+                self.assertEqual(client.get("/repos/a/b"), {"id": 1})
+            self.assertEqual(client.stats()["cache_write_errors"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()

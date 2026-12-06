@@ -44,6 +44,7 @@ over-blocks (safe direction) instead of passing on an empty scan.
 
 from __future__ import annotations
 
+import ast
 import os
 import re
 import subprocess
@@ -125,11 +126,15 @@ def git_ok(*args: str) -> bool:
 
 
 def diff_file_name(header: str) -> str:
-    """New-side path from a `+++ b/<path>` header (awk `$2`, minus the b/ prefix)."""
-    fields = [p for p in re.split(r"[ \t]+", header) if p]
-    if len(fields) < 2:
-        return ""
-    return re.sub(r"^b/", "", fields[1])
+    """Read Git's new-side path, preserving spaces and C-quoted UTF-8 names."""
+    name = header.removeprefix("+++ ").removesuffix("\t")
+    if name.startswith('"'):
+        try:
+            ascii_name = name.encode("utf-8", "surrogateescape").decode("ascii", "backslashreplace")
+            name = ast.literal_eval("b" + ascii_name).decode("utf-8", "surrogateescape")
+        except (SyntaxError, ValueError, AttributeError) as exc:
+            raise ValueError("Cannot decode a Git diff path; refusing an incomplete scan") from exc
+    return name.removeprefix("b/")
 
 
 def hunk_start(header: str) -> int:
@@ -142,12 +147,17 @@ def parse_diff(text: str) -> list[tuple[str, int, str]]:
     result: list[tuple[str, int, str]] = []
     fname = ""
     lineno = 0
+    in_hunk = False
     for line in text.split("\n"):
-        if line.startswith("+++ "):
+        if line.startswith("diff --git "):
+            fname = ""
+            in_hunk = False
+        elif line.startswith("+++ ") and not in_hunk:
             fname = diff_file_name(line)
         elif line.startswith("@@ "):
             lineno = hunk_start(line)
-        elif line.startswith("+") and fname:
+            in_hunk = True
+        elif line.startswith("+") and fname and in_hunk:
             result.append((fname, lineno, line[1:]))
             lineno += 1
     return result

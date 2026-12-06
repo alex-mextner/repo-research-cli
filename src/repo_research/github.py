@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import os
 import re
@@ -59,6 +60,7 @@ class GitHubClient:
         )
         self.requests = 0
         self.cache_hits = 0
+        self.cache_write_errors = 0
         self._lock = threading.Lock()
         self._next_search = 0.0
 
@@ -97,8 +99,15 @@ class GitHubClient:
             time.sleep(delay)
         data = self._get_gh(endpoint) if self.transport == "gh" else self._get_http(endpoint)
         if cache_path is not None:
-            write_json(cache_path, {"endpoint": endpoint, "saved_at": time.time(), "data": data})
+            self._save_cache(cache_path, endpoint, data)
         return data
+
+    def _save_cache(self, path: Path, endpoint: str, data: Any) -> None:
+        try:
+            write_json(path, {"endpoint": endpoint, "saved_at": time.time(), "data": data})
+        except (OSError, ValueError):
+            with self._lock:
+                self.cache_write_errors += 1
 
     def _get_http(self, endpoint: str) -> Any:
         headers = {
@@ -117,7 +126,7 @@ class GitHubClient:
             retry = exc.headers.get("Retry-After") or exc.headers.get("X-RateLimit-Reset")
             suffix = f" Retry window: {retry}." if retry and re.fullmatch(r"[0-9]+", retry) else ""
             raise ResearchError(f"GitHub returned HTTP {exc.code}.{suffix}") from None
-        except (urllib.error.URLError, TimeoutError, OSError):
+        except (urllib.error.URLError, TimeoutError, OSError, http.client.HTTPException):
             raise ResearchError("GitHub request failed or timed out.") from None
         if len(raw) > 16_000_000:
             raise ResearchError("GitHub response exceeded the 16 MB read limit.")
@@ -158,5 +167,6 @@ class GitHubClient:
             "transport": self.transport,
             "requests": self.requests,
             "cache_hits": self.cache_hits,
+            "cache_write_errors": self.cache_write_errors,
             "max_requests": self.max_requests,
         }

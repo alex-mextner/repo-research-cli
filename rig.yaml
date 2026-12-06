@@ -39,6 +39,8 @@ git_hooks:
         enabled: true
 ci:
   enabled: true
+  # These gates are project-owned active workflows, not regenerated catalog copies.
+  known: [codeql, dependency-review, leftover-grep]
   target: .github/workflows
   all: false
   items:
@@ -46,14 +48,14 @@ ci:
       enabled: true
       tier: block
     codeql:
-      enabled: true
+      enabled: false
       tier: block
       variant: selfgate
     dependency-review:
-      enabled: true
+      enabled: false
       tier: block
     leftover-grep:
-      enabled: true
+      enabled: false
       tier: block
     review-threads:
       enabled: true
@@ -76,7 +78,7 @@ harness:
 models:
   enabled: true
   schedule:
-    time: '12:00'
+    time: "12:00"
 github:
   ruleset:
     enabled: true

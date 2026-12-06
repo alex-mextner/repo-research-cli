@@ -52,7 +52,7 @@ on:
   pull_request:
     branches: [main]
   schedule:
-    - cron: '0 3 * * 1'
+    - cron: "0 3 * * 1"
   workflow_dispatch:
 
 concurrency:
@@ -66,12 +66,12 @@ permissions:
 
 env:
   # Severity floor — which SARIF levels fail the job. See header.
-  GATE_LEVELS: 'error warning'
+  GATE_LEVELS: "error warning"
   # Pinned CodeQL bundle (the engine) and the query suite it runs.
-  CODEQL_VERSION: '2.27.1'
-  QUERY_SUITE: 'security-extended'
+  CODEQL_VERSION: "2.27.1"
+  QUERY_SUITE: "security-extended"
   # Optional code-scanning config (paths / paths-ignore) — empty = scan the whole repo.
-  CODEQL_CONFIG_FILE: ''
+  CODEQL_CONFIG_FILE: ""
 
 jobs:
   analyze:
@@ -85,8 +85,8 @@ jobs:
             build-mode: none
           - language: actions
             build-mode: none
-          # - language: python
-          #   build-mode: none
+          - language: python
+            build-mode: none
 
     steps:
       - name: Checkout
@@ -144,7 +144,6 @@ jobs:
             echo "has_source=false" >> "$GITHUB_OUTPUT"
             echo "::notice title=CodeQL ${LANGUAGE} skipped::No ${LANGUAGE} source found in this repo — skipping CodeQL for this language (nothing to scan). This is a clean skip, not a failure. Remove '${LANGUAGE}' from the matrix to drop this notice, or add source to enable the gate."
           fi
-
 
       - name: Install the CodeQL CLI (pinned release bundle)
         if: steps.detect.outputs.has_source == 'true'

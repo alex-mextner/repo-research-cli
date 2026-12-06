@@ -8,10 +8,17 @@ from typing import Any
 from .common import ResearchError, repo_name, utc_now
 
 
+def normalized_term(text: str) -> str:
+    return re.sub(r"[-_\s]+", " ", text.casefold()).strip()
+
+
 def term_hit(term: str, text: str) -> bool:
     # Whole words prevent "print" from matching "fingerprint"; hyphens are spaces.
-    normalized = re.sub(r"[-_]+", " ", text.casefold())
-    pattern = r"(?<!\w)" + re.escape(term.casefold()).replace(r"\ ", r"\s+") + r"(?!\w)"
+    normalized = normalized_term(text)
+    term = normalized_term(term)
+    if not term:
+        return False
+    pattern = r"(?<!\w)" + re.escape(term).replace(r"\ ", r"\s+") + r"(?!\w)"
     return re.search(pattern, normalized) is not None
 
 
@@ -61,11 +68,15 @@ def reserve_candidates(ranked, limit, zero_star_min):
 def shortlist(
     search: dict[str, Any], terms: list[str], *, limit: int = 30, zero_star_min: int = 10
 ) -> dict[str, Any]:
-    if search.get("schema") != "repo-research/search-v1" or not isinstance(
-        search.get("candidates"), list
+    if (
+        not isinstance(search, dict)
+        or search.get("schema") != "repo-research/search-v1"
+        or not isinstance(search.get("candidates"), list)
     ):
         raise ResearchError("Shortlisting requires a repo-research/search-v1 input.")
-    terms = list(dict.fromkeys(term.strip().casefold() for term in terms if term.strip()))
+    if any(not normalized_term(term) for term in terms):
+        raise ResearchError("Shortlist terms must contain text after separator normalization.")
+    terms = list(dict.fromkeys(normalized_term(term) for term in terms))
     if not terms or len(terms) > 30 or any(len(term) > 100 for term in terms):
         raise ResearchError("Provide 1-30 terms, each no longer than 100 characters.")
     if not 1 <= limit <= 500 or not 0 <= zero_star_min <= limit:

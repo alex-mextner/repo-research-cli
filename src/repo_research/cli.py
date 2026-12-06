@@ -47,7 +47,7 @@ def _client(args) -> GitHubClient:
 
 def _transport_arguments(parser) -> None:
     parser.add_argument("--transport", choices=("auto", "gh", "http"), default="auto")
-    cache_root = Path(os.environ.get("XDG_CACHE_HOME", str(Path.home() / ".cache")))
+    cache_root = Path(os.environ.get("XDG_CACHE_HOME") or str(Path.home() / ".cache"))
     parser.add_argument("--cache-dir", type=Path, default=cache_root / "repo-research")
     parser.add_argument("--cache-ttl", type=float, default=3600)
     parser.add_argument("--max-requests", type=int, default=60)
@@ -235,7 +235,7 @@ def main(argv: list[str] | None = None) -> int:
         else:
             print(json.dumps(result, ensure_ascii=False, indent=2))
         return 3 if result.get("status") == "partial" else 0
-    except (ResearchError, OSError, ValueError, KeyError, TypeError) as exc:
+    except (ResearchError, OSError, ValueError, KeyError, TypeError, AttributeError) as exc:
         message = (
             str(exc)
             if isinstance(exc, ResearchError)

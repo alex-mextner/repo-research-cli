@@ -1,6 +1,7 @@
 import unittest
 
-from repo_research.shortlist import shortlist
+from repo_research.common import ResearchError
+from repo_research.shortlist import shortlist, term_hit
 
 
 def candidate(identifier, name, stars, description=""):
@@ -14,6 +15,26 @@ def candidate(identifier, name, stars, description=""):
 
 
 class ShortlistTests(unittest.TestCase):
+    def test_separator_terms_are_rejected_and_normalized_duplicates_count_once(self):
+        search = {
+            "schema": "repo-research/search-v1",
+            "status": "complete",
+            "candidates": [candidate(1, "maker/tool", 0, "RSS reader")],
+        }
+        with self.assertRaises(ResearchError):
+            shortlist(search, ["_"], limit=1, zero_star_min=0)
+        result = shortlist(search, ["rss_reader", "rss-reader"], limit=1, zero_star_min=0)
+        self.assertEqual(result["terms"], ["rss reader"])
+        self.assertEqual(result["candidates"][0]["metadata_score"], 3)
+
+    def test_punctuation_and_repeated_spaces_are_normalized_on_both_sides(self):
+        for term, text in [
+            ("e-paper", "An e-paper screen"),
+            ("rss_reader", "An RSS reader"),
+            ("personal  newspaper", "Personal-newspaper"),
+        ]:
+            self.assertTrue(term_hit(term, text))
+
     def test_whole_words_explanations_and_zero_star_reservation(self):
         search = {
             "schema": "repo-research/search-v1",

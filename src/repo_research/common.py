@@ -23,6 +23,16 @@ def utc_now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+def source_lines(content: str) -> list[str]:
+    """GitHub source-line numbering uses LF, with optional CR before LF."""
+    if not content:
+        return []
+    lines = content.split("\n")
+    if lines[-1] == "":
+        lines.pop()
+    return [line.removesuffix("\r") for line in lines]
+
+
 def repo_name(value: str) -> str:
     value = value.removeprefix("https://github.com/").rstrip("/")
     value = value.removesuffix(".git")
@@ -59,7 +69,7 @@ def read_json(path: Path, max_bytes: int = 8_000_000) -> Any:
 
 
 def markdown_text(value: Any) -> str:
-    text = str(value or "")
+    text = "" if value is None else str(value)
     text = re.sub(r"[\x00-\x1f\x7f\u202a-\u202e\u2066-\u2069]", " ", text)
     text = text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
     for char in ("\\", "|", "[", "]", "*", "_", "`", "!"):

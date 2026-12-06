@@ -8,15 +8,15 @@ the default star bands. The run used creation dates 2008-01-01 through 2026-12-0
 two workers, two pages per final window, and a budget of 16 new network requests.
 It reused 48 cached responses from an earlier run.
 
-| Observation | Result |
-|---|---:|
-| Unique repositories retained | 3439 |
-| Repositories with zero stars | 2149 |
-| Completed windows | 27 |
-| Windows split into smaller date ranges | 14 |
-| Windows explicitly partial | 9 |
-| Windows stopped by the request budget | 6 |
-| Final search status | partial |
+| Observation                            |  Result |
+| -------------------------------------- | ------: |
+| Unique repositories retained           |    3439 |
+| Repositories with zero stars           |    2149 |
+| Completed windows                      |      27 |
+| Windows split into smaller date ranges |      14 |
+| Windows explicitly partial             |       9 |
+| Windows stopped by the request budget  |       6 |
+| Final search status                    | partial |
 
 Metadata shortlisting with `newspaper`, `broadsheet`, `booklet`, and `print` found
 243 matches. A 50-candidate shortlist with 15 reserved zero-star slots contained
@@ -39,7 +39,7 @@ and a license file. It includes prompt/configuration files as inert text; no
 candidate code or configuration was executed.
 
 The local JSON classifier command contract was exercised by a real subprocess
-round trip, and fabricated source citations were rejected by automated checks.
+round trip, and quotes absent from the cited lines were rejected by automated checks.
 No live Jev provider classification is claimed by this example.
 
 ## Reproduce

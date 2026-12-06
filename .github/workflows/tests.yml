@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 10
     strategy:
       matrix:
-        python: ['3.11', '3.13']
+        python: ["3.11", "3.13"]
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -24,7 +24,9 @@ jobs:
         with:
           python-version: ${{ matrix.python }}
       - name: Install this project and development checks
-        run: python -m pip install '.[dev]'
+        run: |
+          python -m pip install --require-hashes -r requirements-dev.txt
+          python -m pip install --no-deps --no-build-isolation .
       - name: Lint and format
         run: |
           ruff check src tests

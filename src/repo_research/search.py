@@ -244,7 +244,9 @@ class SearchRun:
         needs_partition = first["total_count"] > 1000 or first["incomplete_results"]
         if needs_partition and start < end:
             midpoint = start + timedelta(days=(end - start).days // 2)
-            record.update(status="partitioned", malformed_items=progress.malformed)
+            record.update(
+                status="partitioned", malformed_items=progress.malformed, received=progress.received
+            )
             self._record(record)
             yield [
                 self._scan(planned, start, midpoint),
@@ -280,7 +282,14 @@ class SearchRun:
                 c["full_name"].lower(),
             )
         )
-        records = sorted(self.records, key=lambda r: (r["query_id"], r["since"], r["until"]))
+        records = sorted(
+            self.records,
+            key=lambda r: (
+                int(r["query_id"][1:]),
+                r["since"],
+                -date.fromisoformat(r["until"]).toordinal(),
+            ),
+        )
         failed = any(r["status"] not in {"complete", "partitioned"} for r in records)
         return {
             "schema": "repo-research/search-v1",

@@ -27,7 +27,7 @@ on:
   workflow_dispatch:
     inputs:
       head_sha:
-        description: 'Commit SHA to scan (required for manual runs)'
+        description: "Commit SHA to scan (required for manual runs)"
         required: true
         type: string
 
@@ -45,6 +45,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       # codeql[actions/untrusted-checkout/medium]
       # Justified: under pull_request_target this fetches the PR head as a git OBJECT only —

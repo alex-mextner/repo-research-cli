@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import json
 import math
 import os
@@ -13,7 +14,7 @@ import urllib.parse
 import urllib.request
 from typing import Any
 
-from .common import ResearchError, utc_now
+from .common import ResearchError, source_lines, utc_now
 from .github import NoRedirect
 
 SYSTEM_PROMPT = """You assess a public software repository against a research brief.
@@ -29,6 +30,8 @@ summary: concise explanation
 evidence: array of {path, line_start, line_end, quote, reason}; quote must be an exact
 short excerpt within those source lines. Every disposition except insufficient_evidence
 needs at least one evidence entry. Distinguish implemented features from README promises.
+Files use numbered_content with LF source lines prefixed as N:. Quote source text without
+the prefix; cite at most 40 lines per entry and quote at least 8 non-padding characters.
 unknowns: array of unresolved questions
 useful_ideas: array of short descriptions
 license_assessment: concise observed evidence or unknown; metadata alone is not a full grant.
@@ -77,13 +80,18 @@ def validate_evidence(entry: Any, files: dict[str, Any]) -> None:
         isinstance(n, bool) or not isinstance(n, int) for n in (start, end)
     ):
         raise ResearchError("Classifier cited a file or line that is not in the source pack.")
-    lines = files[path]["content"].splitlines()
+    lines = source_lines(files[path]["content"])
     if not 1 <= start <= end <= len(lines):
         raise ResearchError("Classifier evidence is outside the included source lines.")
+    if end - start >= 40:
+        raise ResearchError("Classifier evidence must cite at most 40 source lines per entry.")
     quote = _text(entry["quote"], 1000, "evidence.quote")
     _text(entry["reason"], 1000, "evidence.reason")
     normalized_source = " ".join("\n".join(lines[start - 1 : end]).split())
-    if not quote.strip() or " ".join(quote.split()) not in normalized_source:
+    normalized_quote = " ".join(quote.split())
+    if len(normalized_quote) < 8:
+        raise ResearchError("Classifier evidence quote must have at least 8 normalized characters.")
+    if normalized_quote not in normalized_source:
         raise ResearchError("Classifier evidence quote is not present in its cited lines.")
 
 
@@ -120,8 +128,30 @@ def validate_result(result: Any, pack: dict[str, Any]) -> dict[str, Any]:
     return result
 
 
+def numbered_file(file: Any) -> dict[str, Any]:
+    if (
+        not isinstance(file, dict)
+        or not isinstance(file.get("content"), str)
+        or not isinstance(file.get("path"), str)
+    ):
+        raise ResearchError("Source pack contains an invalid file record.")
+    result = {
+        key: file.get(key) for key in ("path", "sha", "bytes", "line_start", "line_end", "url")
+    }
+    lines = source_lines(file["content"])
+    result["line_start"], result["line_end"] = 1, len(lines)
+    result["numbered_content"] = "\n".join(
+        f"{index}: {line}" for index, line in enumerate(lines, 1)
+    )
+    return result
+
+
 def classifier_input(pack: dict[str, Any], brief: str, max_input_bytes: int) -> bytes:
-    if pack.get("schema") != "repo-research/pack-v1" or not isinstance(pack.get("files"), list):
+    if (
+        not isinstance(pack, dict)
+        or pack.get("schema") != "repo-research/pack-v1"
+        or not isinstance(pack.get("files"), list)
+    ):
         raise ResearchError("Expected a repo-research/pack-v1 input.")
     if not pack["files"]:
         raise ResearchError("The source pack contains no text files to classify.")
@@ -139,9 +169,10 @@ def classifier_input(pack: dict[str, Any], brief: str, max_input_bytes: int) -> 
             "omission_counts",
         )
     }
+    evidence["files"] = [numbered_file(file) for file in pack["files"]]
     payload = json.dumps(
         {
-            "schema": "repo-research/classifier-input-v1",
+            "schema": "repo-research/classifier-input-v2",
             "brief": brief,
             "rubric": SYSTEM_PROMPT,
             "source_pack": evidence,
@@ -246,17 +277,20 @@ def classify_api(
         raise ResearchError(
             f"Classifier API returned HTTP {exc.code}; response body was not logged."
         ) from None
-    except (urllib.error.URLError, TimeoutError, OSError, ValueError):
+    except (urllib.error.URLError, TimeoutError, OSError, ValueError, http.client.HTTPException):
         raise ResearchError("Classifier API request failed or timed out.") from None
     if len(raw) > 1_000_000:
         raise ResearchError("Classifier response exceeded 1 MB.")
     try:
         envelope = json.loads(raw)
-        answer = json.loads(envelope["choices"][0]["message"]["content"])
-        if envelope["choices"][0].get("finish_reason") not in {None, "stop"}:
+        choice = envelope["choices"][0]
+        if not isinstance(choice, dict):
+            raise ValueError("Provider choice must be an object")
+        if choice.get("finish_reason") not in {None, "stop"}:
             raise ResearchError(
-                "Classifier response was interrupted or exceeded its output budget."
+                "Classifier response was interrupted or exceeded --max-output-tokens; no assessment was accepted."
             )
+        answer = json.loads(envelope["choices"][0]["message"]["content"])
         return answer, {
             "adapter": "openai-compatible",
             "endpoint_host": parsed.hostname,

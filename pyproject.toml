@@ -8,12 +8,12 @@ version = "0.1.0"
 description = "Find small public GitHub projects and inspect source evidence without running their code."
 readme = "README.md"
 requires-python = ">=3.11"
-license = {text = "MIT"}
-authors = [{name = "Alex Mextner"}]
+license = { text = "MIT" }
+authors = [{ name = "Alex Mextner" }]
 dependencies = []
 
 [project.optional-dependencies]
-dev = ["ruff>=0.8", "mypy>=1.13"]
+dev = ["ruff>=0.8", "mypy>=1.13", "setuptools>=68", "wheel>=0.44"]
 
 [project.scripts]
 repo-research = "repo_research.cli:main"

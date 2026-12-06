@@ -110,6 +110,11 @@ repo-research classify runs/morning/paperboy.pack.json \
 
 The command receives one JSON envelope on stdin and must return one JSON object on stdout. It is invoked without a shell; its command is never read from the candidate repository. The API or command adapter has one bounded attempt. Raw error bodies and command stderr are not printed.
 
+The envelope schema is `repo-research/classifier-input-v2`. Classifier files contain
+`numbered_content` with LF source lines prefixed as `N:` instead of raw `content`.
+Citations use at most 40 lines and a quote of at least 8 normalized characters; the line prefix is
+not part of the quote. The same LF numbering is used for packing and validation.
+
 Output fields are `disposition`, `relevance`, `confidence`, `summary`, `evidence`, `unknowns`, `useful_ideas`, and `license_assessment`. Dispositions are `reuse`, `adapt`, `study`, `irrelevant`, and `insufficient_evidence`. Every non-inconclusive decision must cite an included file and valid line range with a quote that actually occurs there. Invalid responses are rejected. Stars and retrieval rank are excluded from classifier input.
 
 This verifies the existence of citations, not the truth of arbitrary model reasoning. Runtime behavior, test success, and production suitability still need targeted validation before adoption. The local command contract is tested; a live Jev result must be reported separately from that test.
@@ -121,11 +126,11 @@ repo-research report runs/morning/paperboy.assessment.json \
   --output runs/morning/paperboy.assessment.md
 ```
 
-| Exit | Meaning |
-|---:|---|
-| 0 | Requested command completed within its recorded scope |
-| 2 | Invalid input, unavailable dependency, failed API call, or invalid classification |
-| 3 | A search or source pack was saved with explicit partial coverage |
+| Exit | Meaning                                                                           |
+| ---: | --------------------------------------------------------------------------------- |
+|    0 | Requested command completed within its recorded scope                             |
+|    2 | Invalid input, unavailable dependency, failed API call, or invalid classification |
+|    3 | A search or source pack was saved with explicit partial coverage                  |
 
 Partial output is usable research evidence. It is not proof that no suitable project exists. There is no automatic publish, star, fork, install, test, or code-execution action against discovered repositories.
 

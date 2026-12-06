@@ -11,7 +11,7 @@ from pathlib import PurePosixPath
 from typing import Any
 from urllib.parse import quote
 
-from .common import BudgetExhausted, ResearchError, repo_name, utc_now
+from .common import BudgetExhausted, ResearchError, repo_name, source_lines, utc_now
 
 IGNORED_DIRS = {
     ".git",
@@ -343,7 +343,7 @@ class PackBuilder:
                 "sha": entry["sha"],
                 "bytes": entry["size"],
                 "line_start": 1,
-                "line_end": len(content.splitlines()),
+                "line_end": len(source_lines(content)),
                 "content": content,
                 "url": f"https://github.com/{self.name}/blob/{self.sha}/{quote(path, safe='/')}",
             }
@@ -437,7 +437,7 @@ def pack_text(pack: dict[str, Any]) -> str:
     for file in pack["files"]:
         parts.append(f"\n=== FILE {file['path']} | blob {file['sha']} ===\n")
         parts.extend(
-            f"{index}: {line}\n" for index, line in enumerate(file["content"].splitlines(), 1)
+            f"{index}: {line}\n" for index, line in enumerate(source_lines(file["content"]), 1)
         )
     parts.append("\nOmissions: " + str(pack["omission_counts"]) + "\n")
     return "".join(parts)
